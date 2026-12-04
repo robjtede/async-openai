@@ -18,6 +18,9 @@ use crate::{
     RequestOptions,
 };
 
+#[cfg(not(target_family = "wasm"))]
+mod sse;
+
 struct RequestParts {
     request_client: reqwest::Client,
     method: reqwest::Method,
@@ -837,7 +840,9 @@ where
         let byte_stream = response
             .bytes_stream()
             .map(|r| r.map_err(std::io::Error::other));
-        let mut event_stream = std::pin::pin!(eventsource_stream::EventStream::new(byte_stream));
+        let reader = tokio_util::io::StreamReader::new(byte_stream);
+        let mut event_stream =
+            tokio_util::codec::FramedRead::new(reader, sse::EventDecoder::default());
 
         // Also observe the consumer dropping the stream: relying on
         // `tx.send(..).is_err()` alone would keep this task - and the upstream
@@ -852,7 +857,15 @@ where
                 Ok(e) => e,
                 Err(e) => {
                     let _ = tx.send(Err(OpenAIError::StreamError(Box::new(
-                        StreamError::EventStream(e.to_string()),
+                        StreamError::EventStream(match e {
+                            russe::DecodeError::InvalidUtf8 { source } => {
+                                format!("UTF8 error: {source}")
+                            }
+                            russe::DecodeError::Io { source } => {
+                                format!("Transport error: {source}")
+                            }
+                            other => other.to_string(),
+                        }),
                     ))));
                     break;
                 }

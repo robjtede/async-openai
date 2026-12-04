@@ -160,6 +160,8 @@ _api = [
     "dep:tower",
     "dep:secrecy",
     "dep:eventsource-stream",
+    "dep:russe",
+    "dep:memchr",
     "dep:serde_urlencoded",
     "dep:url",
 ]
@@ -199,6 +201,8 @@ hex = { version = "0.4", optional = true, default-features = false }
 
 ## API Non-WASM dependencies
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
+russe = { version = "0.4", optional = true }
+memchr = { version = "2", optional = true }
 tokio = { version = "1", features = ["fs", "macros"], optional = true }
 tokio-stream = { version = "0.1", optional = true }
 tokio-util = { version = "0.7", features = ["codec", "io-util"], optional = true }

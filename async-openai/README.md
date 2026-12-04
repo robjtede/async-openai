@@ -48,6 +48,8 @@
 
 </details>
 
+Native API features require Rust 1.89 or later for the SSE decoder.
+
 ## Usage
 
 The library reads [API key](https://platform.openai.com/account/api-keys) from the environment variable `OPENAI_API_KEY`.
